@@ -11,8 +11,9 @@ import (
 )
 
 type dailyStandUpValidator struct {
-	log *logrus.Entry
-	plan *pkg.ValidationPlan
+	log          *logrus.Entry
+	plan         *pkg.ValidationPlan
+	reportByDate map[string]string
 }
 
 type trainingValidator interface {
@@ -84,6 +85,12 @@ func (m *dailyStandUpValidator) File(dir *pkg.File) error {
 		if err != nil {
 			return err
 		}
+		// Use the calendar day in the report's own time zone.
+		day := e.Datetime.Format("2006-01-02")
+		if previous, ok := m.reportByDate[day]; ok {
+			return fmt.Errorf("duplicate DSU date %s for entries %q and %q", day, previous, e.ID)
+		}
+		m.reportByDate[day] = e.ID
 		m.plan.Metadata["validTraining"] = append(m.plan.Metadata["validTraining"].([]string), e.ID)
 	}
 
@@ -128,6 +135,7 @@ func NewDSUValidator(plan *pkg.ValidationPlan) Validator {
 			"validator": "training",
 			"type": "dsu",
 		}),
-		plan: plan,
+		plan:         plan,
+		reportByDate: make(map[string]string),
 	}
 }

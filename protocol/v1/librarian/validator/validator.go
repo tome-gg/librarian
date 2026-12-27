@@ -16,17 +16,6 @@ type (
 	}
 )
 
-var validators []Validator
-
-func registerValidators(_ *pkg.Directory, plan *pkg.ValidationPlan) error {
-
-	validators = []Validator{
-		NewDSUValidator(plan),
-		NewEvaluationValidator(plan),
-	}
-	return nil
-}
-
 // Init ...
 func Init(root *pkg.Directory) *pkg.ValidationPlan {
 
@@ -45,11 +34,7 @@ func Init(root *pkg.Directory) *pkg.ValidationPlan {
 		logrus.Debugf("Files added: %s", f.Filepath)
 	}
 
-	plan := pkg.NewValidationPlan(dirs, files)
-
-	registerValidators(root, plan)
-
-	return plan
+	return pkg.NewValidationPlan(dirs, files)
 }
 
 // collectDirectoriesAndFiles recursively collects all directories and files
@@ -69,6 +54,11 @@ func collectDirectoriesAndFiles(dir *pkg.Directory, dirs *[]*pkg.Directory, file
 
 // ValidatePlan ...
 func ValidatePlan(vp *pkg.ValidationPlan) []error {
+	// Share dates across files, but never across validation runs.
+	validators := []Validator{
+		NewDSUValidator(vp),
+		NewEvaluationValidator(vp),
+	}
 
 	logrus.Debugf("Validating the plan: Step 1 - validate directories")
 	
